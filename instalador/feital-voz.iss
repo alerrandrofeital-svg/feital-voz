@@ -1,6 +1,6 @@
 ﻿; Instalador do Feital Voz (Inno Setup 6). Não rode direto: use montar.ps1, que monta a pasta "pacote" antes.
 #define AppName "Feital Voz"
-#define AppVersion "1.0.5"
+#define AppVersion "1.0.6"
 
 [Setup]
 AppId={{6F1E3B52-9C1A-4E7B-8B0E-FE17A1F0C0DE}

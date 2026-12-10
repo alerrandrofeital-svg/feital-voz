@@ -10,3 +10,5 @@ instalador/saida/
 node_modules/
 *.log
 *.tmp
+instalador/publicar-log.txt
+instalador/publicar-erro.txt
