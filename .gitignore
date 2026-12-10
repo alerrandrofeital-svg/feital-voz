@@ -1,0 +1,12 @@
+# dados pessoais e de uso (projetos, vozes, chaves, amostras) — nunca vão para o GitHub
+dados/
+.env
+.env.*
+config.json
+# gerados pelo montar.ps1 / publicar.ps1
+instalador/pacote/
+instalador/saida/
+# lixo
+node_modules/
+*.log
+*.tmp

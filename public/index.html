@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Feital Voz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%238c51ff'/><stop offset='1' stop-color='%23516fff'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><path d='M8 18v-4M12 22V10M16 25V7M20 21v-10M24 17v-2' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topo">
+  <div class="marca"><span class="logo"></span>Feital <b>Voz</b></div>
+  <div class="proj">
+    <select id="listaProj" title="Abrir projeto"></select>
+    <button id="novoProj" class="fantasma" title="Novo projeto">+ Novo</button>
+    <input id="nomeProj" placeholder="Nome do projeto (ex.: C175_C179 Cravo)" spellcheck="false">
+    <span id="salvo" class="status"></span>
+  </div>
+  <button id="btnImportar" class="gota" title="Importar o documento do bloco (.docx) e escolher os criativos">📥 Importar documento</button>
+  <button id="btnFila" class="vidro" title="Fila de geração: mande blocos de vários criativos, escolha a voz de cada um e gere tudo de uma vez">🧾 Fila</button>
+  <button id="btnBloco" class="vidro" title="Todos os avatares do bloco numa tela: etapa global e um prompt só para o agente do Google">🍌 Avatares do bloco</button>
+  <button id="btnPasta" class="fantasma" title="Abrir a pasta do projeto (textos, audios, avatar)">📁 Pasta</button>
+  <button id="btnHistorico" class="vidro" title="Tudo o que você formatou e gerou neste projeto">🕘 Histórico</button>
+  <button id="mmPontos" class="pilula" title="Pontos da MiniMax usados pelo app neste ciclo do pacote (clique para ajustar a cota e o dia de renovação)" hidden></button>
+  <div id="creditos" class="pilula" title="Créditos da ElevenLabs"></div>
+  <button id="btnConfig" class="icone" title="Configurações: chaves da MiniMax e da ElevenLabs, pasta dos projetos">⚙</button>
+</header>
+
+<main>
+  <!-- 1. roteiro -->
+  <section class="painel col-roteiro">
+    <h2><span class="num">1</span>Roteiro</h2>
+    <div id="roteiros" class="roteiros"></div>
+    <div class="linha nome-rot">
+      <input id="nomeRoteiro" placeholder="Nome deste roteiro" spellcheck="false" title="Nome do roteiro (vira o nome dos arquivos)">
+      <button id="riscar" class="mini" title="Marca como descartado sem apagar">✗ Riscar</button>
+    </div>
+    <textarea id="texto" spellcheck="false" placeholder="Cole aqui o roteiro como veio do cliente.
+
+=== CRIATIVO 40 ===
+
+Primeiro hook...
+
+Segundo hook...
+
+Corpo do anúncio..."></textarea>
+    <div class="linha">
+      <label>Divisão</label>
+      <div class="seg" id="modo">
+        <button data-v="criativo" class="sel" title="Cada criativo vira H1, H2 e Corpo">H1 / H2 / Corpo</button>
+        <button data-v="paragrafos" title="Um áudio por parágrafo">Parágrafos</button>
+      </div>
+    </div>
+    <div class="linha col">
+      <label for="protegidos">Não mexer em <small>(separe por vírgula)</small></label>
+      <input id="protegidos" placeholder="G4 Nature, MSM, Calciflan" spellcheck="false">
+    </div>
+    <details id="painelOrient" class="orient" open hidden>
+      <summary>📋 Orientações deste criativo</summary>
+      <div id="orientacoes"></div>
+    </details>
+    <details class="regras">
+      <summary>Regras do perfil</summary>
+      <div id="ajustes"></div>
+    </details>
+  </section>
+
+  <!-- 2. blocos -->
+  <section class="painel col-blocos">
+    <div class="cab-blocos">
+      <h2><span class="num">2</span>Texto pronto pra voz</h2>
+      <div class="resumo" id="resumo"></div>
+      <button id="criativoNaFila" class="mini" title="Manda todos os blocos deste criativo para a fila">⊕ Criativo na fila</button>
+    </div>
+    <div id="blocos" class="blocos"><p class="vazio">Cole um roteiro na coluna da esquerda.</p></div>
+  </section>
+
+  <!-- 3. motor -->
+  <aside class="painel col-motor">
+    <h2><span class="num">3</span>Motor</h2>
+    <div class="seg grande" id="perfil">
+      <button data-v="minimax" class="sel">MiniMax</button>
+      <button data-v="elevenlabs">ElevenLabs</button>
+      <button data-v="local" title="Motor local ainda em teste">Local</button>
+    </div>
+
+    <div id="motor-minimax" class="motor">
+      <div id="mmApi">
+        <label for="mmVoz">Voz</label>
+        <div class="linha">
+          <select id="mmVoz"></select>
+          <button id="mmRenomear" class="icone" title="Dar um nome a esta voz clonada">✏</button>
+        </div>
+        <button id="mmCatalogo" class="mini largo" style="margin-top:8px">🎧 Ouvir e comparar vozes</button>
+        <button id="mmClonar" class="mini largo" style="margin-top:6px">🎙 Clonar uma voz…</button>
+        <label for="mmIdioma">Idioma da fala</label>
+        <select id="mmIdioma"><option value="pt">Português</option><option value="es">Espanhol</option></select>
+        <label for="mmModelo">Modelo</label>
+        <select id="mmModelo">
+          <option value="speech-2.6-hd">Speech 2.6 HD (padrão)</option>
+          <option value="speech-2.6-turbo">Speech 2.6 Turbo (mais barato)</option>
+          <option value="speech-2.8-hd">Speech 2.8 HD</option>
+          <option value="speech-2.8-turbo">Speech 2.8 Turbo</option>
+          <option value="speech-02-hd">Speech 02 HD</option>
+        </select>
+        <label>Velocidade <output id="vMmSpeed"></output></label>
+        <input type="range" id="mmSpeed" min="0.7" max="1.4" step="0.05" value="1">
+        <label for="mmEmocao">Emoção</label>
+        <select id="mmEmocao">
+          <option value="auto">Automática (o modelo decide)</option>
+          <option value="neutral">Neutra</option><option value="happy">Alegre</option><option value="sad">Triste</option>
+          <option value="angry">Brava</option><option value="fearful">Com medo</option><option value="surprised">Surpresa</option>
+          <option value="calm">Calma</option>
+        </select>
+        <button id="mmGerarTodos" class="gota largo">Gerar todos</button>
+        <p class="dica fraca" id="mmEstimativa"></p>
+      </div>
+      <button id="copiarTudo" class="vidro largo">Copiar tudo (para colar no site)</button>
+      <p class="dica fraca">Formato MiniMax: reticências viram ponto, frases soltas óbvias grudam e toda frase fecha com ponto.</p>
+    </div>
+
+    <div id="motor-elevenlabs" class="motor" hidden>
+      <label for="voz">Voz</label>
+      <div class="linha">
+        <select id="voz"></select>
+        <button id="ouvirVoz" class="icone" title="Ouvir amostra da voz">▶</button>
+      </div>
+      <label for="modelo">Modelo</label>
+      <select id="modelo">
+        <option value="eleven_v4">Eleven v4 (padrão)</option>
+        <option value="eleven_multilingual_v2">Multilingual v2</option>
+        <option value="eleven_flash_v2_5">Flash v2.5 (rápido)</option>
+      </select>
+      <label>Estabilidade <output id="vStab"></output></label>
+      <input type="range" id="stability" min="0" max="1" step="0.05" value="0.5">
+      <label>Semelhança <output id="vSim"></output></label>
+      <input type="range" id="similarity" min="0" max="1" step="0.05" value="0.75">
+      <button id="gerarTodos" class="gota largo">Gerar todos</button>
+      <p class="dica fraca" id="estimativa"></p>
+    </div>
+
+    <div id="motor-local" class="motor" hidden>
+      <p class="dica">Vaga reservada para o motor local (Qwen, Chatterbox, F5…). Os testes de 24/11 não passaram na qualidade; por enquanto, use para copiar o texto formatado.</p>
+      <button id="copiarTudoLocal" class="gota largo">Copiar tudo</button>
+    </div>
+
+    <div class="exportar">
+      <h2><span class="num">4</span>Exportar</h2>
+      <p class="dica fraca">Todo áudio gerado já cai em <code>audios/</code> da pasta do projeto. Aqui você junta só os marcados com ★ (de todos os roteiros não riscados) em <code>audios/escolhidos</code>, com manifesto. Nunca sobrescreve.</p>
+      <button id="exportar" class="vidro largo">Juntar escolhidos ★</button>
+      <button id="abrirPasta" class="fantasma largo">Abrir pasta do projeto</button>
+    </div>
+  </aside>
+</main>
+
+<div id="importar" class="modal" hidden>
+  <div class="modal-caixa">
+    <div class="modal-cab">
+      <h2>📥 Importar documento do bloco</h2>
+      <button id="fecharImp" class="icone" title="Fechar (Esc)">✕</button>
+    </div>
+    <div class="imp-corpo">
+      <div id="impPasso1">
+        <label id="soltar" class="soltar">
+          <input type="file" id="arqDoc" accept=".docx,.txt,.md" hidden>
+          <b>Arraste o .docx aqui</b> ou clique para escolher
+          <small>Lê os criativos, os hooks, as orientações, os comentários e as imagens (prints dos avatares).</small>
+        </label>
+        <details class="colar-texto"><summary>…ou cole o texto do documento</summary>
+          <textarea id="textoDoc" placeholder="Criativo 90 - 03/11/2026&#10;Avatar: ...&#10;H1: ...&#10;H2: ...&#10;Corpo:&#10;..."></textarea>
+          <button id="lerTexto" class="mini">Ler texto</button>
+        </details>
+      </div>
+      <div id="impLivre" hidden>
+        <p id="livreResumo" class="dica"></p>
+        <div class="imp-grade">
+          <div>
+            <label>Seções encontradas <small>(cada uma vira um bloco de voz)</small></label>
+            <div id="livreSecoes" class="lista-criativos"></div>
+            <label>Fora da fala <small>(vai para as orientações)</small></label>
+            <div id="livreFora" class="lista-criativos"></div>
+          </div>
+          <div class="codigo">
+            <label for="livreNome">Nome do projeto</label>
+            <input id="livreNome" spellcheck="false">
+            <label class="chk"><input type="checkbox" id="livreSalvarImgs" checked> Salvar as imagens em <code>avatar/</code></label>
+            <button id="criarDoLivre" class="gota largo">Criar projeto</button>
+          </div>
+        </div>
+      </div>
+      <div id="impPasso2" hidden>
+        <p id="impResumo" class="dica"></p>
+        <div class="imp-grade">
+          <div>
+            <label for="faixa">Quais criativos? <small>(ex.: 90 a 94 · 90, 92, 95-97)</small></label>
+            <input id="faixa" placeholder="90 a 94" spellcheck="false">
+            <div id="listaCriativos" class="lista-criativos"></div>
+          </div>
+          <div class="codigo">
+            <label>Código do projeto</label>
+            <div class="cod-linha">
+              <input id="cMes" placeholder="Mês" title="Mês (sai da data do criativo)">
+              <input id="cSemana" placeholder="Semana" title="Semana do mês (pode ficar vazio)">
+              <input id="cBloco" placeholder="Bloco" title="Letra do bloco">
+              <input id="cProduto" placeholder="Produto" title="Código do produto (ex.: NEU, G4)">
+            </div>
+            <input id="cTema" placeholder="Ingrediente / técnica (ex.: Alecrim)">
+            <input id="cMarca" placeholder="Marca / produto (ex.: Neurosérie)">
+            <input id="cFormato" placeholder="Formato (ex.: Facebook, YouTube, Troca de hooks)">
+            <div class="nome-previa"><small>Nome e pasta:</small><b id="nomePrevia">—</b></div>
+            <label class="chk"><input type="checkbox" id="salvarImgs" checked> Salvar as imagens em <code>avatar/</code></label>
+            <button id="criarDoDoc" class="gota largo" disabled>Criar projeto</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="bloco" class="modal" hidden>
+  <div class="modal-caixa largo-bloco">
+    <div class="modal-cab">
+      <h2>🍌 Avatares do bloco</h2>
+      <button id="fecharBloco" class="icone" title="Fechar (Esc)">✕</button>
+    </div>
+    <div class="imp-corpo">
+      <div id="blocoTopo"></div>
+      <div id="blocoGrade" class="bl-grade"></div>
+    </div>
+  </div>
+</div>
+
+<div id="fila" class="modal" hidden>
+  <div class="modal-caixa largo-bloco">
+    <div class="modal-cab">
+      <h2>🧾 Fila de geração</h2>
+      <span id="filaResumo" class="meta"></span>
+      <label class="chk-riscados" title="Ao trocar a voz de um bloco, troca a de todos os blocos do mesmo criativo"><input type="checkbox" id="filaPorCriativo" checked> voz vale p/ o criativo todo</label>
+      <button id="filaProjeto" class="mini">⊕ Projeto inteiro</button>
+      <button id="filaLimpar" class="mini" title="Tira da lista o que já ficou pronto">Limpar prontos</button>
+      <button id="filaGerar" class="mini gota">▶ Gerar fila</button>
+      <button id="fecharFila" class="icone" title="Fechar (Esc) — a fila continua rodando">✕</button>
+    </div>
+    <div id="filaLista" class="lista-hist"></div>
+  </div>
+</div>
+
+<div id="catalogo" class="modal" hidden>
+  <div class="modal-caixa">
+    <div class="modal-cab">
+      <h2>🎧 Vozes da MiniMax</h2>
+      <input id="catBusca" placeholder="buscar (nome, descrição…)" style="max-width:220px" spellcheck="false">
+      <div class="seg" id="catIdioma"><button data-v="" class="sel">Todas</button><button data-v="Portuguese">PT</button><button data-v="English">EN</button><button data-v="Spanish">ES</button></div>
+      <div class="seg" id="catGenero"><button data-v="" class="sel">Todos</button><button data-v="f">Fem.</button><button data-v="m">Masc.</button></div>
+      <label class="chk-riscados"><input type="checkbox" id="catFav"> só ★</label>
+      <button id="fecharCat" class="icone" title="Fechar (Esc)">✕</button>
+    </div>
+    <div id="catLista" class="lista-hist"></div>
+  </div>
+</div>
+
+<div id="clonar" class="modal" hidden>
+  <div class="modal-caixa" style="max-width:560px">
+    <div class="modal-cab">
+      <h2>🎙 Clonar uma voz (MiniMax)</h2>
+      <button id="fecharClonar" class="icone" title="Fechar">✕</button>
+    </div>
+    <div class="imp-corpo">
+      <p class="dica">Use só uma voz que você tem direito de usar (sua, de um locutor que autorizou ou de um banco licenciado). Fala de uma pessoa só, sem música, de preferência 1 a 2 min.</p>
+      <label>1. Arquivo de áudio ou vídeo</label>
+      <input type="file" id="clArquivo" accept="audio/*,video/*">
+      <div class="linha" style="gap:10px;margin-top:8px">
+        <label style="margin:0">Cortar o começo até (s) <input type="number" id="clIni" min="0" step="0.5" value="0" style="width:80px"></label>
+        <label style="margin:0">Parar em (s, 0 = até o fim) <input type="number" id="clFim" min="0" step="0.5" value="0" style="width:80px"></label>
+      </div>
+      <button id="clPreparar" class="mini largo" style="margin-top:8px">Preparar e ouvir</button>
+      <div id="clResultado" class="dica" style="margin-top:8px"></div>
+      <div id="clPasso2" hidden>
+        <label for="clApelido">2. Nome da voz no app</label>
+        <input id="clApelido" placeholder="ex.: Médico ES (locutor X)">
+        <label for="clId">ID na MiniMax (só letras, números, - e _)</label>
+        <input id="clId" spellcheck="false">
+        <label for="clIdioma">Idioma em que ela vai falar</label>
+        <select id="clIdioma"><option value="pt">Português</option><option value="es">Espanhol</option></select>
+        <p class="dica fraca">A MiniMax cobra uma taxa pela voz clonada e apaga a voz que não for usada em poucos dias. Por isso o app já gera uma amostra curta logo depois de clonar.</p>
+        <button id="clEnviar" class="gota largo">Clonar agora</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="presets" class="modal" hidden>
+  <div class="modal-caixa">
+    <div class="modal-cab">
+      <h2>⚙ Presets de avatar</h2>
+      <button id="padraoPresets" class="mini">Voltar ao padrão</button>
+      <button id="salvarPresets" class="mini gota">Salvar</button>
+      <button id="fecharPresets" class="icone" title="Fechar">✕</button>
+    </div>
+    <div id="listaPresets" class="imp-corpo"></div>
+  </div>
+</div>
+
+<div id="historico" class="modal" hidden>
+  <div class="modal-caixa">
+    <div class="modal-cab">
+      <h2>🕘 Histórico do projeto</h2>
+      <div class="seg" id="filtroHist">
+        <button data-v="tudo" class="sel">Tudo</button>
+        <button data-v="textos">Textos</button>
+        <button data-v="audios">Áudios</button>
+      </div>
+      <label class="chk-riscados"><input type="checkbox" id="mostrarRiscados" checked> mostrar riscados</label>
+      <button id="histTxt" class="mini" title="Grava tudo em textos/Histórico.txt e abre">Exportar .txt</button>
+      <button id="fecharHist" class="icone" title="Fechar (Esc)">✕</button>
+    </div>
+    <div id="listaHist" class="lista-hist"></div>
+  </div>
+</div>
+
+<div id="config" class="modal" hidden>
+  <div class="modal-caixa" style="max-width:620px">
+    <div class="modal-cab">
+      <h2>⚙ Configurações</h2>
+      <button id="fecharConfig" class="icone" title="Fechar (Esc)">✕</button>
+    </div>
+    <div class="imp-corpo cfg">
+      <p class="dica" id="cfgBoasVindas" hidden>Para começar, cole a sua chave da MiniMax (e, se usar, a da ElevenLabs). Cada pessoa usa a própria conta e a própria chave.</p>
+
+      <h3>MiniMax</h3>
+      <p class="dica fraca">Pegue em <code>minimax.io</code> → entrar → <b>API Keys</b> → <b>Create new secret key</b>. <span id="cfgMmAtual"></span></p>
+      <label for="cfgMm">Chave da API</label>
+      <input id="cfgMm" type="password" autocomplete="off" spellcheck="false" placeholder="cole aqui a chave nova">
+      <label for="cfgMmGrupo">Group ID <small>(opcional; só se a MiniMax pedir)</small></label>
+      <input id="cfgMmGrupo" inputmode="numeric" spellcheck="false" placeholder="ex.: 1234567890123456789">
+      <div class="linha cfg-botoes">
+        <button class="mini" data-testar="minimax">Testar chave</button>
+        <button class="mini" data-limpar="minimax">Apagar a chave salva</button>
+        <span class="cfg-res" id="cfgMmRes"></span>
+      </div>
+
+      <h3>ElevenLabs <small>(opcional)</small></h3>
+      <p class="dica fraca">Pegue em <code>elevenlabs.io</code> → seu perfil → <b>API Keys</b> → <b>Create API key</b>. <span id="cfgElAtual"></span></p>
+      <label for="cfgEl">Chave da API</label>
+      <input id="cfgEl" type="password" autocomplete="off" spellcheck="false" placeholder="cole aqui a chave nova">
+      <div class="linha cfg-botoes">
+        <button class="mini" data-testar="eleven">Testar chave</button>
+        <button class="mini" data-limpar="eleven">Apagar a chave salva</button>
+        <span class="cfg-res" id="cfgElRes"></span>
+      </div>
+
+      <div id="cfgPastaBox" hidden>
+        <h3>Pasta dos projetos</h3>
+        <p class="dica fraca">Cada projeto vira uma pasta aqui dentro (textos, áudios, avatar). Deixe vazio para usar <code id="cfgPastaPadrao"></code>.</p>
+        <div class="linha" style="gap:8px">
+          <input id="cfgPasta" spellcheck="false" placeholder="caminho completo, ex.: D:\Vozes">
+          <button class="mini" id="cfgAbrirPasta">📁 Abrir</button>
+        </div>
+      </div>
+
+      <h3>Lista de vozes</h3>
+      <p class="dica fraca">Os nomes das vozes clonadas, as vozes da biblioteca e as favoritas. Quem usa outra chave da <b>mesma conta</b> da MiniMax importa esta lista e reconhece as vozes. Importar só acrescenta, não apaga nada.</p>
+      <div class="linha cfg-botoes">
+        <button class="mini" id="cfgListaExportar">Exportar lista</button>
+        <button class="mini" id="cfgListaImportar">Importar lista…</button>
+        <input type="file" id="cfgListaArq" accept=".json,application/json" hidden>
+        <span class="cfg-res" id="cfgListaRes"></span>
+      </div>
+
+      <h3>Recursos extras deste PC</h3>
+      <ul id="cfgRecursos" class="cfg-recursos"></ul>
+
+      <p class="dica fraca">As chaves ficam só neste computador, em <code id="cfgArquivo"></code>. Testar não gasta crédito.</p>
+      <p class="dica fraca" id="cfgVersao"></p>
+      <button id="cfgSalvar" class="gota largo" style="margin-top:12px">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<audio id="amostra"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>
