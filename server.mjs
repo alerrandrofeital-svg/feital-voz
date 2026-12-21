@@ -232,6 +232,7 @@ function salvarVersao(slug, proj, bloco, s, meta) {
     ...(meta.base ? { base: meta.base } : {}),
   };
   lista.push(versao);
+  escreverRoteiroAudio(proj, versao, bloco);
   if (!proj.escolhidas?.[bloco]) (proj.escolhidas ||= {})[bloco] = n;
   salvarProj(slug, proj);
   return versao;
@@ -343,6 +344,33 @@ function textoOrientacoes(o, imagens = []) {
     for (const c of o.comentarios) l.push(`  [${c.parte}]${c.trecho ? ` "${c.trecho}"` : ''}\n     → ${c.texto}`);
   }
   return l.join('\n');
+}
+
+// audios/<nome>.roteiro.json ao lado de cada mp3: o texto EXATO que virou essa voz.
+// O painel do Premiere usa na transcrição (o whisper só dá o tempo de cada palavra; o texto vem daqui)
+function escreverRoteiroAudio(proj, v, bloco) {
+  if (!proj.pasta || !v.arquivoPasta || !v.texto) return;
+  // texto do documento (com 14, Dr., R$ 3) pra legenda; o falado (quatorze, Doutor) serve pra achar o tempo
+  let original = '';
+  for (const r of proj.roteiros || []) for (const b of r.blocos || []) if (b.id === bloco && b.original) original = b.original;
+  const arq = path.join(proj.pasta, 'audios', v.arquivoPasta.replace(/\.mp3$/i, '') + '.roteiro.json');
+  try {
+    fs.writeFileSync(arq, JSON.stringify({ app: 'Feital Voz', projeto: proj.nome || '', rotulo: v.rotulo || '', versao: v.n, voz: v.vozNome || '',
+      data: v.data, texto: v.texto, ...(original && original !== v.texto ? { original } : {}), ...(v.base ? { refeitaDe: v.base } : {}) }, null, 1));
+  } catch (e) { console.error('roteiro do áudio:', e.message); }
+}
+// áudios gerados antes desta versão: escreve o .roteiro.json que falta (uma vez, ao ligar)
+function completarRoteirosAudio() {
+  let n = 0;
+  for (const slug of fs.existsSync(DADOS) ? fs.readdirSync(DADOS) : []) {
+    const p = lerProj(slug); if (!p?.pasta || !fs.existsSync(path.join(p.pasta, 'audios'))) continue;
+    for (const [bloco, lista] of Object.entries(p.versoes || {})) for (const v of lista || []) {
+      if (!v.arquivoPasta || !fs.existsSync(path.join(p.pasta, 'audios', v.arquivoPasta))) continue;
+      if (fs.existsSync(path.join(p.pasta, 'audios', v.arquivoPasta.replace(/\.mp3$/i, '') + '.roteiro.json'))) continue;
+      escreverRoteiroAudio(p, v, bloco); n++;
+    }
+  }
+  if (n) console.log(`Escrevi o texto de ${n} áudio(s) antigo(s) (audios/*.roteiro.json)`);
 }
 
 // textos/NN - nome.txt de cada roteiro: original + pronto pra voz (o "log" dos textos)
@@ -959,4 +987,4 @@ http.createServer(async (req, res) => {
     }
     res.writeHead(404); res.end('não encontrado');
   } catch (e) { console.error(e); json(res, 500, { erro: e.message }); }
-}).listen(PORTA, '127.0.0.1', () => { console.log(`Feital Voz em http://localhost:${PORTA}`); ATUALIZADOR.iniciar(); });
+}).listen(PORTA, '127.0.0.1', () => { console.log(`Feital Voz em http://localhost:${PORTA}`); ATUALIZADOR.iniciar(); try { completarRoteirosAudio(); } catch (e) { console.error(e.message); } });
