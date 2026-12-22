@@ -379,7 +379,7 @@ function escreverTextos(p) {
   for (const r of p.roteiros || []) {
     if (!r.texto?.trim()) continue;
     const arq = nomeRoteiro(r) + '.txt';
-    if (r.arquivoTexto && r.arquivoTexto !== arq) fs.rmSync(path.join(dir, r.arquivoTexto), { force: true });   // renomeou
+    if (r.arquivoTexto && r.arquivoTexto !== arq) { fs.rmSync(path.join(dir, r.arquivoTexto), { force: true }); fs.rmSync(path.join(dir, r.arquivoTexto.replace(/\.txt$/i, '') + '.blocos.json'), { force: true }); }   // renomeou
     r.arquivoTexto = arq;
     const blocos = (r.blocos || []).filter((b) => !b.link).map((b) => `[${[b.grupo, b.parte].filter(Boolean).join(' · ')}]\n${b.formatado}`).join('\n\n');
     fs.writeFileSync(path.join(dir, arq), [
@@ -389,6 +389,11 @@ function escreverTextos(p) {
       ...(r.orientacoes ? ['', '', '=============== ORIENTAÇÕES ===============', '', textoOrientacoes(r.orientacoes, r.imagens)] : []),
       '', '', '=============== ROTEIRO ORIGINAL ===============', '', r.texto.trim(), '',
     ].join('\n'));
+    // o mesmo texto pro painel do Premiere (botão 📄 "Usar um texto"): áudio feito fora daqui (Fish Audio, gravação) ganha a legenda certa
+    try {
+      fs.writeFileSync(path.join(dir, arq.replace(/\.txt$/i, '') + '.blocos.json'), JSON.stringify({ app: 'Feital Voz', projeto: p.nome || '', roteiro: r.nome || '',
+        blocos: (r.blocos || []).filter((b) => !b.link && b.formatado).map((b) => ({ rotulo: [b.grupo, b.parte].filter(Boolean).join(' · '), texto: b.formatado, ...(b.original && b.original !== b.formatado ? { original: b.original } : {}) })) }, null, 1));
+    } catch (e) { console.error('blocos do roteiro:', e.message); }
   }
 }
 
