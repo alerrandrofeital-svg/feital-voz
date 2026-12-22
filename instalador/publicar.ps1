@@ -46,7 +46,7 @@ Push-Location $app
 try {
   git add -A
   git diff --cached --quiet
-  if ($LASTEXITCODE -ne 0) { git commit -q -m "Versão $Versao" -m $(if ($Notas) { $Notas } else { "Versão $Versao" }) -m 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'; if ($LASTEXITCODE -ne 0) { throw 'commit falhou' } }
+  if ($LASTEXITCODE -ne 0) { git commit -q -m "Versão $Versao" -m $(if ($Notas) { $Notas } else { "Versão $Versao" }) -m 'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'; if ($LASTEXITCODE -ne 0) { throw 'commit falhou' } }
   git push -q origin HEAD
   if ($LASTEXITCODE -ne 0) { throw 'push falhou' }
 } finally { Pop-Location }

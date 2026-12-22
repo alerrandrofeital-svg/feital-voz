@@ -1,6 +1,6 @@
 ﻿; Instalador do Feital Voz (Inno Setup 6). Não rode direto: use montar.ps1, que monta a pasta "pacote" antes.
 #define AppName "Feital Voz"
-#define AppVersion "1.0.6"
+#define AppVersion "1.0.7"
 
 [Setup]
 AppId={{6F1E3B52-9C1A-4E7B-8B0E-FE17A1F0C0DE}
@@ -41,7 +41,7 @@ Filename: "{sys}\wscript.exe"; Parameters: """{app}\abrir.vbs"""; Description: "
 
 [UninstallRun]
 ; desliga o servidor do app antes de apagar os arquivos
-Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\parar.ps1"""; Flags: runhidden waituntilterminated; RunOnceId: "ParaServidor"
+Filename: "{sysnative}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\parar.ps1"""; Flags: runhidden waituntilterminated; RunOnceId: "ParaServidor"
 
 [UninstallDelete]
 ; as chaves coladas saem junto; os projetos em Documentos\Feital Voz ficam
@@ -55,6 +55,6 @@ var Codigo: Integer; Script: String;
 begin
   Script := ExpandConstant('{app}\parar.ps1');
   if FileExists(Script) then
-    Exec('powershell.exe', '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+    Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Result := '';
 end;
