@@ -747,6 +747,11 @@ const rotas = {
       const base = nomeArq([nn(ordem), r.nome, bl.grupo, bl.parte].filter(Boolean).join(' - '));
       const destino = semSobrescrever(path.join(pasta, base + '.mp3'));
       fs.copyFileSync(path.join(pastaProj(slug), 'audio', v.arquivo), destino);
+      // o texto vai junto, com o mesmo nome: o painel do Premiere acha a legenda certa pelo nome do áudio
+      try {
+        fs.writeFileSync(destino.replace(/\.mp3$/i, '') + '.roteiro.json', JSON.stringify({ app: 'Feital Voz', projeto: p.nome || '', rotulo: [r.nome, bl.grupo, bl.parte].filter(Boolean).join(' - '),
+          versao: v.n, voz: v.vozNome || '', data: v.data, texto: v.texto, ...(bl.original && bl.original !== v.texto ? { original: bl.original } : {}) }, null, 1));
+      } catch (e) { console.error('roteiro do escolhido:', e.message); }
       manifesto.segmentos.push({ ordem, roteiro: r.nome, grupo: bl.grupo, parte: bl.parte, audio: path.basename(destino), versao: v.n,
         voz: v.vozNome, motor: v.motor, modelo: v.modelo, duracao: v.duracao, textoOriginal: bl.original, textoFalado: v.texto });
     }
